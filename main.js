@@ -498,9 +498,6 @@ var ZoteroABNTPlugin = class extends import_obsidian.Plugin {
     const allKeys = [.../* @__PURE__ */ new Set([...inlineKeys, ...frontmatterKeys, ...linkedKeys])];
     if (allKeys.length === 0) {
       view.setResults([]);
-      document.querySelectorAll('.metadata-property[data-property-key="citekey"]').forEach((el) => {
-        el.classList.remove("abnt-property-matched", "abnt-property-error");
-      });
       return;
     }
     view.setLoading();
@@ -510,12 +507,6 @@ var ZoteroABNTPlugin = class extends import_obsidian.Plugin {
       if (this.referenceCache.size !== before)
         await this.saveSettings();
       view.setResults(results);
-      document.querySelectorAll(".abnt-citekey-link").forEach((link) => {
-        link.style.color = "var(--text-accent)";
-      });
-      document.querySelectorAll('.metadata-property[data-property-key="citekey"]').forEach((propertyEl) => {
-        propertyEl.classList.remove("abnt-property-matched", "abnt-property-error");
-      });
     } catch (e) {
       const errorMsg = e instanceof Error ? e.message : String(e);
       view.setError(errorMsg);
@@ -583,15 +574,12 @@ var ZoteroABNTPlugin = class extends import_obsidian.Plugin {
           const items = response.json || (response.text ? JSON.parse(response.text) : []);
           if (Array.isArray(items) && items.length > 0) {
             const lowerKey = citekey.toLowerCase();
-            let matchedItem = items.find((it) => {
-              var _a, _b;
+            const matchedItem = items.find((it) => {
+              var _a, _b, _c;
               const ck = ((_a = it.data) == null ? void 0 : _a.citationKey) || "";
-              const extra = ((_b = it.data) == null ? void 0 : _b.extra) || "";
-              return ck.toLowerCase() === lowerKey || extra.toLowerCase().includes(lowerKey);
+              const extraKey = ((_c = (((_b = it.data) == null ? void 0 : _b.extra) || "").match(/^Citation Key:\s*(\S+)/im)) == null ? void 0 : _c[1]) || "";
+              return ck.toLowerCase() === lowerKey || extraKey.toLowerCase() === lowerKey;
             });
-            if (!matchedItem && items.length === 1) {
-              matchedItem = items[0];
-            }
             if (matchedItem && matchedItem.bib) {
               return { citekey, reference: matchedItem.bib.trim(), error: void 0 };
             }

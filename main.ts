@@ -582,9 +582,6 @@ export default class ZoteroABNTPlugin extends Plugin {
 
     if (allKeys.length === 0) {
       view.setResults([]);
-      document.querySelectorAll('.metadata-property[data-property-key="citekey"]').forEach((el) => {
-        el.classList.remove("abnt-property-matched", "abnt-property-error");
-      });
       return;
     }
 
@@ -595,14 +592,6 @@ export default class ZoteroABNTPlugin extends Plugin {
       const results = await Promise.all(allKeys.map(key => this.fetchSingleReference(key)));
       if (this.referenceCache.size !== before) await this.saveSettings();
       view.setResults(results);
-
-      document.querySelectorAll(".abnt-citekey-link").forEach((link) => {
-        (link as HTMLElement).style.color = "var(--text-accent)";
-      });
-
-      document.querySelectorAll('.metadata-property[data-property-key="citekey"]').forEach((propertyEl) => {
-        propertyEl.classList.remove("abnt-property-matched", "abnt-property-error");
-      });
     } catch (e) {
       const errorMsg = e instanceof Error ? e.message : String(e);
       view.setError(errorMsg);
@@ -679,14 +668,12 @@ export default class ZoteroABNTPlugin extends Plugin {
           const items = response.json || (response.text ? JSON.parse(response.text) : []);
           if (Array.isArray(items) && items.length > 0) {
             const lowerKey = citekey.toLowerCase();
-            let matchedItem = items.find((it: any) => {
+            // Exact key only: a lone fuzzy hit can be another work, and the cache would keep it.
+            const matchedItem = items.find((it: any) => {
               const ck = it.data?.citationKey || "";
-              const extra = it.data?.extra || "";
-              return ck.toLowerCase() === lowerKey || extra.toLowerCase().includes(lowerKey);
+              const extraKey = (it.data?.extra || "").match(/^Citation Key:\s*(\S+)/im)?.[1] || "";
+              return ck.toLowerCase() === lowerKey || extraKey.toLowerCase() === lowerKey;
             });
-            if (!matchedItem && items.length === 1) {
-              matchedItem = items[0];
-            }
             if (matchedItem && matchedItem.bib) {
               return { citekey, reference: matchedItem.bib.trim(), error: undefined };
             }

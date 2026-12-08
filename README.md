@@ -40,3 +40,7 @@ npm run build
 
 ## License
 AGPL-3.0
+
+## Current Status
+
+Not archived. Last code change: 31/10/2026 (file dates).
